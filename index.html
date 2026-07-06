@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mark Showeter — AI Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#08080e;--bg2:#0d0d16;--bg3:#12121c;
+    --surface:#161626;--surface2:#1c1c30;
+    --border:rgba(110,110,220,0.10);--border2:rgba(110,110,220,0.20);
+    --accent:#6e6eff;--accent2:#a78bfa;--accent3:#38bdf8;--accent4:#34d399;--accent5:#fb923c;
+    --text:#e4e4f0;--text2:#8888aa;--text3:#50506a;
+    --mono:'Geist Mono',monospace;--sans:'Plus Jakarta Sans',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;overflow-x:hidden;cursor:none;}
+
+  /* SCROLL PROGRESS */
+  #scroll-progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));width:0%;z-index:2000;transition:width .1s linear;}
+
+  /* CURSOR */
+  #cursor{position:fixed;width:8px;height:8px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:10000;transform:translate(-50%,-50%);}
+  #cursor-ring{position:fixed;width:30px;height:30px;border:1.5px solid rgba(110,110,255,0.45);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .18s,height .18s,border-color .18s;}
+  body:has(a:hover) #cursor-ring,body:has(button:hover) #cursor-ring{width:44px;height:44px;border-color:var(--accent);}
+
+  /* GRID BG */
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(110,110,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(110,110,255,0.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+
+  /* PARTICLE CANVAS */
+  #particle-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;}
+
+  /* FLOATING CV BUTTON */
+  #cv-float{position:fixed;bottom:2rem;right:2rem;z-index:800;display:flex;align-items:center;gap:.5rem;padding:.6rem 1.1rem;background:var(--surface);border:1px solid var(--border2);border-radius:100px;font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.03em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,transform .2s;box-shadow:0 4px 20px rgba(110,110,255,.15);}
+  #cv-float:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:translateY(-2px);}
+  #cv-float .cv-dot{width:6px;height:6px;border-radius:50%;background:var(--accent4);animation:pulse-dot 2s infinite;}
+
+  /* KEYBOARD SHORTCUTS BAR */
+  #kb-bar{position:fixed;top:56px;left:0;right:0;z-index:999;background:rgba(8,8,14,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border2);padding:.45rem 3rem;display:none;align-items:center;gap:1.5rem;flex-wrap:wrap;}
+  #kb-bar.open{display:flex;}
+  .kb-bar-label{font-family:var(--mono);font-size:.62rem;color:var(--text3);letter-spacing:.02em;text-transform:uppercase;margin-right:.25rem;}
+  .kb-shortcut{display:flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.65rem;color:var(--text2);}
+  .kb-shortcut kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;background:var(--surface2);border:1px solid var(--border2);border-bottom:2px solid rgba(110,110,255,.3);border-radius:4px;color:var(--accent);font-family:var(--mono);font-size:.65rem;font-weight:700;letter-spacing:.02em;}
+  .kb-close{margin-left:auto;font-family:var(--mono);font-size:.65rem;color:var(--text3);cursor:pointer;padding:2px 8px;border:1px solid var(--border);border-radius:4px;transition:color .15s,border-color .15s;}
+  .kb-close:hover{color:var(--accent);border-color:var(--accent);}
+
+  /* KEYBOARD HINT TOAST (action feedback only) */
+  #kb-toast{position:fixed;bottom:5rem;right:2rem;z-index:799;background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:.55rem 1.1rem;font-family:var(--mono);font-size:.72rem;color:var(--accent);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none;box-shadow:0 4px 20px rgba(110,110,255,.15);}
+  #kb-toast.show{opacity:1;transform:translateY(0);}
+
+  /* NAV ? BUTTON */
+  .nav-kb-hint{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.02em;border:1px solid rgba(110,110,255,.4);border-radius:5px;padding:3px 9px;cursor:pointer;transition:background .2s,color .2s;background:rgba(110,110,255,.08);}
+  .nav-kb-hint:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .nav-kb-hint.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+  /* NAV */
+  nav{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;justify-content:space-between;align-items:center;padding:1.1rem 3rem;background:rgba(8,8,14,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+  .nav-logo{font-family:var(--mono);font-size:.82rem;color:var(--accent);letter-spacing:.02em;}
+  .nav-logo span{color:var(--text3);}
+  .nav-links{display:flex;gap:2rem;align-items:center;}
+  .nav-links a{font-family:var(--mono);font-size:.72rem;color:var(--text2);text-decoration:none;letter-spacing:.02em;text-transform:uppercase;transition:color .2s;position:relative;}
+  .nav-links a::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:1px;background:var(--accent);transform:scaleX(0);transition:transform .2s;}
+  .nav-links a:hover{color:var(--accent);}
+  .nav-links a:hover::after{transform:scaleX(1);}
+
+  /* HERO */
+  .hero{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:6rem 2rem 4rem;position:relative;z-index:1;}
+  .hero-eyebrow{font-family:var(--mono);font-size:.75rem;color:var(--accent);letter-spacing:.02em;text-transform:uppercase;margin-bottom:1.5rem;display:flex;align-items:center;gap:.75rem;}
+  .hero-eyebrow::before,.hero-eyebrow::after{content:'';display:block;width:36px;height:1px;background:var(--accent);opacity:.4;}
+
+  /* GLITCH NAME */
+  .glitch-wrap{position:relative;display:inline-block;}
+  .hero h1{font-size:clamp(3.2rem,8.5vw,7rem);font-weight:800;line-height:.95;letter-spacing:-.03em;margin-bottom:1rem;background:linear-gradient(140deg,#fff 25%,var(--accent2) 65%,var(--accent3) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;position:relative;}
+  .glitch-layer{position:absolute;inset:0;font-size:clamp(3.2rem,8.5vw,7rem);font-weight:800;line-height:.95;letter-spacing:-.03em;pointer-events:none;opacity:0;}
+  .glitch-layer.r{color:#ff3860;mix-blend-mode:screen;}
+  .glitch-layer.b{color:#38bdf8;mix-blend-mode:screen;}
+  @keyframes glitch-r{0%,100%{clip-path:inset(0 0 100% 0);transform:translate(0)}20%{clip-path:inset(20% 0 60% 0);transform:translate(-3px,1px)}40%{clip-path:inset(50% 0 30% 0);transform:translate(3px,-1px)}60%{clip-path:inset(10% 0 80% 0);transform:translate(-2px,2px)}80%{clip-path:inset(70% 0 10% 0);transform:translate(2px,0)}}
+  @keyframes glitch-b{0%,100%{clip-path:inset(0 0 100% 0);transform:translate(0)}20%{clip-path:inset(60% 0 20% 0);transform:translate(3px,-2px)}40%{clip-path:inset(30% 0 50% 0);transform:translate(-3px,1px)}60%{clip-path:inset(80% 0 10% 0);transform:translate(2px,-1px)}80%{clip-path:inset(5% 0 75% 0);transform:translate(-2px,2px)}}
+  .glitch-layer.r.active{opacity:.8;animation:glitch-r .35s steps(1) forwards;}
+  .glitch-layer.b.active{opacity:.8;animation:glitch-b .35s steps(1) forwards;}
+
+  .hero-typing{font-family:var(--mono);font-size:clamp(.95rem,2.2vw,1.2rem);color:var(--text2);height:2rem;display:flex;align-items:center;justify-content:center;gap:.4rem;margin-bottom:2.5rem;}
+  .typing-prefix{color:var(--accent4);}
+  #typing-text{color:var(--text);}
+  .cursor-blink{display:inline-block;width:2px;height:1.1em;background:var(--accent);animation:blink 1s step-end infinite;vertical-align:middle;}
+  @keyframes blink{50%{opacity:0;}}
+  .hero-desc{max-width:560px;font-size:1rem;color:#b0b0cc;line-height:1.85;margin-bottom:3rem;}
+  .hero-ctas{display:flex;gap:.9rem;flex-wrap:wrap;justify-content:center;}
+  .btn-primary{padding:.7rem 1.8rem;background:var(--accent);color:#fff;border:none;border-radius:5px;font-family:var(--mono);font-size:.75rem;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .2s,transform .15s;display:inline-flex;align-items:center;gap:.4rem;}
+  .btn-primary:hover{background:var(--accent2);transform:translateY(-2px);}
+  .btn-outline{padding:.7rem 1.8rem;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:5px;font-family:var(--mono);font-size:.75rem;letter-spacing:.03em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:border-color .2s,color .2s,transform .15s;display:inline-flex;align-items:center;gap:.4rem;}
+  .btn-outline:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-2px);}
+  .scroll-hint{position:absolute;bottom:2rem;font-family:var(--mono);font-size:.68rem;color:var(--text3);letter-spacing:.03em;text-transform:uppercase;display:flex;align-items:center;gap:.4rem;animation:float 3s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+  .scroll-hint::after{content:'↓';}
+
+  /* AVATAR */
+  .avatar-badge{position:relative;width:90px;height:90px;border-radius:50%;margin:0 auto 2rem;border:2px solid var(--accent);box-shadow:0 0 0 4px rgba(110,110,255,.08),0 0 36px rgba(110,110,255,.16);overflow:hidden;background:var(--surface);}
+  .avatar-badge img{width:100%;height:100%;object-fit:cover;display:block;}
+  .avatar-initials{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-family:var(--sans);font-size:1.75rem;font-weight:800;color:var(--accent);letter-spacing:-.02em;}
+  .status-dot{position:absolute;bottom:5px;right:5px;width:13px;height:13px;background:var(--accent4);border-radius:50%;border:2px solid var(--bg);animation:pulse-dot 2.2s ease-in-out infinite;}
+  @keyframes pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.4)}50%{box-shadow:0 0 0 6px rgba(52,211,153,0)}}
+
+  /* SECTIONS */
+  section{position:relative;z-index:1;padding:5rem 2rem;max-width:1080px;margin:0 auto;}
+  .section-label{font-family:var(--mono);font-size:.7rem;color:var(--accent);letter-spacing:.02em;text-transform:uppercase;margin-bottom:.4rem;}
+  .section-title{font-size:clamp(1.9rem,3.8vw,2.8rem);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:3rem;}
+  .section-divider{border:none;border-top:1px solid var(--border);margin:0;}
+
+  /* ABOUT */
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;}
+  .about-text{font-size:1rem;color:#b0b0cc;line-height:1.9;}
+  .about-text p+p{margin-top:1rem;}
+  .about-text strong{color:#f0f0ff;font-weight:600;}
+
+  /* STAT CARDS — count-up */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;}
+  .stat-card:hover{border-color:var(--border2);transform:translateY(-3px);}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);opacity:.6;}
+  .stat-card.teal::before{background:var(--accent3);}
+  .stat-card.green::before{background:var(--accent4);}
+  .stat-card.orange::before{background:var(--accent5);}
+  .stat-num{font-size:2rem;font-weight:800;color:var(--text);line-height:1;margin-bottom:.2rem;font-family:var(--mono);}
+  .stat-num sup{font-size:1rem;color:var(--accent);font-family:var(--sans);}
+  .stat-label{font-family:var(--mono);font-size:.65rem;color:#b0b0cc;letter-spacing:.03em;text-transform:uppercase;line-height:1.5;}
+  .stat-context{font-family:var(--mono);font-size:.6rem;color:#8888bb;letter-spacing:.05em;margin-top:.3rem;line-height:1.4;}
+
+  /* EXPERIENCE */
+  .timeline{position:relative;padding-left:1.75rem;}
+  .timeline::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;background:var(--border2);}
+  .timeline-item{position:relative;margin-bottom:2.5rem;}
+  .timeline-item::before{content:'';position:absolute;left:-1.75rem;top:.4rem;width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px rgba(110,110,255,.5);margin-left:-4px;}
+  .tl-date{font-family:var(--mono);font-size:.68rem;color:var(--accent3);letter-spacing:.04em;margin-bottom:.2rem;}
+  .tl-title{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:.1rem;}
+  .tl-org{font-family:var(--mono);font-size:.75rem;color:#7070a0;margin-bottom:.55rem;}
+  .tl-desc{font-size:.92rem;color:#b0b0cc;line-height:1.8;}
+  .tl-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.7rem;}
+  .tag{font-family:var(--mono);font-size:.62rem;padding:3px 9px;border:1px solid var(--border2);border-radius:100px;color:var(--accent2);letter-spacing:.05em;white-space:nowrap;}
+
+  /* PROJECTS */
+  .projects-intro{font-size:.9rem;color:var(--text2);line-height:1.7;margin-bottom:.5rem;}
+  .projects-intro a{color:var(--accent3);text-decoration:none;}
+  .projects-intro a:hover{text-decoration:underline;}
+  .proj-section-label{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.03em;text-transform:uppercase;margin:2rem 0 1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border);}
+  .proj-section-separator{display:flex;align-items:center;gap:1rem;margin:3rem 0 1.5rem;}
+  .proj-section-separator .sep-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border2),transparent);}
+  .proj-section-separator .sep-line.rev{background:linear-gradient(90deg,transparent,var(--border2));}
+  .proj-section-separator .sep-label{font-family:var(--mono);font-size:.82rem;font-weight:700;color:#d0d0ff;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;padding:.5rem 1.2rem;border:1px solid rgba(110,110,255,.4);border-radius:100px;background:rgba(110,110,255,.08);box-shadow:0 0 16px rgba(110,110,255,.1);}
+  .projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:1.1rem;}
+
+  /* FLIP CARDS */
+  .flip-card{perspective:1000px;height:220px;}
+  .flip-card-inner{position:relative;width:100%;height:100%;transition:transform .55s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d;}
+  .flip-card:hover .flip-card-inner,.flip-card.flipped .flip-card-inner{transform:rotateY(180deg);}
+  .flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#1a1a2e;border:1px solid var(--border);border-radius:11px;padding:1.4rem;overflow:hidden;}
+  .flip-back{transform:rotateY(180deg);background:#1e1e38;border-color:var(--border2);display:flex;flex-direction:column;justify-content:center;}
+  .flip-card:hover .flip-front,.flip-card:hover .flip-back{border-color:var(--accent);}
+  .flip-card.has-link{cursor:pointer;}
+  .proj-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.6rem;}
+  .proj-icon{font-size:1.5rem;}
+  .proj-link-badge{font-family:var(--mono);font-size:.6rem;padding:3px 8px;background:rgba(110,110,255,.1);border:1px solid var(--border2);border-radius:100px;color:var(--accent);letter-spacing:.02em;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:.3rem;transition:background .2s;}
+  .proj-link-badge:hover{background:rgba(110,110,255,.2);}
+  .proj-private-badge{font-family:var(--mono);font-size:.6rem;padding:3px 8px;background:rgba(80,80,100,.25);border:1px solid rgba(110,110,220,.25);border-radius:100px;color:#9090c0;letter-spacing:.02em;white-space:nowrap;}
+  .project-name{font-size:.98rem;font-weight:700;color:#f0f0ff;margin-bottom:.45rem;}
+  .project-desc{font-size:.875rem;color:#b0b0cc;line-height:1.75;}
+  .project-metric{font-family:var(--mono);font-size:.68rem;color:var(--accent4);margin-top:.7rem;letter-spacing:.04em;}
+  .flip-back-title{font-family:var(--mono);font-size:.65rem;color:var(--accent3);letter-spacing:.02em;text-transform:uppercase;margin-bottom:.75rem;}
+  .flip-stack{display:flex;flex-wrap:wrap;gap:.35rem;}
+  .flip-stack .tag{border-color:rgba(110,110,255,.4);color:#c0c0f0;background:rgba(110,110,255,.08);}
+  .flip-metric{font-family:var(--mono);font-size:.72rem;color:#7de8b8;margin-top:.75rem;line-height:1.6;}
+
+  /* 3D TILT — applied via JS */
+  .tilt-card{transform-style:preserve-3d;transition:transform .15s ease,box-shadow .15s ease;}
+
+  /* SKILLS */
+  .skills-columns{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;}
+  .skill-group{margin-bottom:2rem;}
+  .skill-group-title{font-family:var(--mono);font-size:.68rem;color:var(--accent3);letter-spacing:.03em;text-transform:uppercase;margin-bottom:.9rem;}
+  .skill-row{display:flex;align-items:center;gap:.9rem;margin-bottom:.7rem;}
+  .skill-name{font-family:var(--mono);font-size:.75rem;color:var(--text2);width:140px;flex-shrink:0;}
+  .skill-bar-bg{flex:1;height:3px;background:var(--surface2);border-radius:100px;overflow:hidden;}
+  .skill-bar-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+  .skill-bar-fill.teal{background:linear-gradient(90deg,var(--accent3),#67e8f9);}
+  .skill-bar-fill.green{background:linear-gradient(90deg,var(--accent4),#6ee7b7);}
+  .skill-bar-fill.orange{background:linear-gradient(90deg,var(--accent5),#fbbf24);}
+  .skill-pct{font-family:var(--mono);font-size:.65rem;color:var(--text3);width:26px;text-align:right;}
+
+  /* TERMINAL */
+  .terminal-trigger{display:none;}
+  #terminal{display:block;background:var(--bg);border:1px solid rgba(110,110,255,.35);border-radius:10px;overflow:hidden;box-shadow:0 0 36px rgba(110,110,255,.12);}
+  .terminal-header{background:var(--surface);padding:.55rem 1rem;display:flex;align-items:center;gap:.45rem;border-bottom:1px solid var(--border);}
+  .term-btn{width:10px;height:10px;border-radius:50%;}
+  .term-btn.r{background:#ff5f56;}.term-btn.y{background:#ffbd2e;}.term-btn.g{background:#27c93f;}
+  .terminal-title{font-family:var(--mono);font-size:.68rem;color:var(--text3);margin-left:.4rem;}
+  .terminal-body{padding:1.4rem 1.5rem;font-family:var(--mono);font-size:.82rem;color:var(--text2);min-height:280px;line-height:1.9;max-height:420px;overflow-y:auto;}
+  .t-line{margin-bottom:.05rem;}
+  .t-prompt{color:var(--accent);}
+  .t-cmd{color:var(--text);}
+  .t-out{color:var(--text2);}
+  .t-hl{color:var(--accent4);}
+  .t-warn{color:var(--accent5);}
+  .t-link{color:var(--accent3);text-decoration:underline;cursor:pointer;}
+  .terminal-input-row{display:flex;align-items:center;gap:.5rem;padding:.6rem 1.5rem .9rem;font-family:var(--mono);font-size:.82rem;border-top:1px solid var(--border);}
+  .terminal-input-row span{color:var(--accent);}
+  #term-input{background:none;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:.82rem;flex:1;caret-color:var(--accent);cursor:text;}
+
+  /* CONTACT */
+  .contact-wrapper{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;}
+  .contact-text p{font-size:1rem;color:#b0b0cc;line-height:1.85;margin-bottom:1.5rem;}
+  .contact-links{display:flex;flex-direction:column;gap:.7rem;}
+  .contact-link{display:flex;align-items:center;gap:.9rem;padding:.85rem 1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--text);font-size:.88rem;transition:border-color .2s,transform .15s;}
+  .contact-link:hover{border-color:var(--accent);transform:translateX(4px);}
+  .cl-icon{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+  .cl-label{color:var(--text2);font-family:var(--mono);font-size:.65rem;letter-spacing:.03em;text-transform:uppercase;}
+  .cl-val{font-size:.88rem;font-weight:600;}
+
+  /* FOOTER */
+  footer{text-align:center;padding:2rem;font-family:var(--mono);font-size:.68rem;color:var(--text3);border-top:1px solid var(--border);position:relative;z-index:1;}
+  footer span{color:var(--accent);}
+
+  /* REVEAL */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s ease;}
+  .reveal.visible{opacity:1;transform:translateY(0);}
+
+  @media(max-width:768px){
+    nav{padding:1rem 1.25rem;}
+    .nav-links{gap:1rem;}
+    .nav-kb-hint{display:none;}
+    .about-grid,.skills-columns,.contact-wrapper{grid-template-columns:1fr;}
+    section{padding:3.5rem 1.25rem;}
+    body{cursor:auto;}
+    #cursor,#cursor-ring{display:none;}
+    .flip-card{height:auto;}
+    .flip-card-inner{transform:none!important;}
+    .flip-front{position:relative;}
+    .flip-back{display:none;}
+    #cv-float{bottom:1rem;right:1rem;}
+  }
+</style>
+</head>
+<body>
+
+<div id="scroll-progress"></div>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="particle-canvas"></canvas>
+
+<!-- FLOATING CV BUTTON -->
+<button id="cv-float" onclick="downloadCV()" title="Download CV">
+  <span class="cv-dot"></span> Download CV
+</button>
+
+<!-- KEYBOARD HINT TOAST -->
+<div id="kb-toast"></div>
+
+<!-- KEYBOARD SHORTCUTS BAR -->
+<div id="kb-bar">
+  <span class="kb-bar-label">shortcuts</span>
+  <span class="kb-shortcut"><kbd>G</kbd> GitHub</span>
+  <span class="kb-shortcut"><kbd>L</kbd> LinkedIn</span>
+  <span class="kb-shortcut"><kbd>E</kbd> Email</span>
+  <span class="kb-shortcut"><kbd>1</kbd> About</span>
+  <span class="kb-shortcut"><kbd>2</kbd> Experience</span>
+  <span class="kb-shortcut"><kbd>3</kbd> Projects</span>
+  <span class="kb-shortcut"><kbd>4</kbd> Skills</span>
+  <span class="kb-shortcut"><kbd>5</kbd> Contact</span>
+  <span class="kb-close" onclick="toggleKbBar()">✕ close</span>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span>~/</span>mark-showeter</div>
+  <div class="nav-links">
+    <a href="#about">about</a>
+    <a href="#experience">experience</a>
+    <a href="#projects">projects</a>
+    <a href="#skills">skills</a>
+    <a href="#contact">contact</a>
+    <span class="nav-kb-hint" title="Press ? to see keyboard shortcuts">?</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="avatar-badge">
+    <img src="https://avatars.githubusercontent.com/u/100801214?v=4" alt="Mark Showeter"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+    <div class="avatar-initials">MS</div>
+    <div class="status-dot"></div>
+  </div>
+  <div class="hero-eyebrow">Cairo, Egypt &nbsp;·&nbsp; AI Engineer</div>
+  <div class="glitch-wrap">
+    <h1 id="hero-name">Mark Showeter</h1>
+    <div class="glitch-layer r" id="glitch-r" aria-hidden="true">Mark Showeter</div>
+    <div class="glitch-layer b" id="glitch-b" aria-hidden="true">Mark Showeter</div>
+  </div>
+  <div class="hero-typing">
+    <span class="typing-prefix">I build&nbsp;</span>
+    <span id="typing-text"></span>
+    <span class="cursor-blink"></span>
+  </div>
+  <p class="hero-desc">
+    AI Engineer building production-grade ML systems across eKYC, document intelligence,
+    and NLP. M.Sc. candidate at Ain Shams University.
+  </p>
+  <div class="hero-ctas">
+    <a href="#projects" class="btn-primary">↓ View projects</a>
+    <a href="#contact" class="btn-outline">→ Get in touch</a>
+  </div>
+
+</div>
+
+<hr class="section-divider">
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="reveal">
+    <p class="section-label">01 · About</p>
+    <h2 class="section-title">Who I am</h2>
+  </div>
+  <div class="about-grid reveal">
+    <div class="about-text">
+      <p>I'm an AI Engineer focused on building <strong>end-to-end ML systems</strong> that work in production on real data — not just benchmarks. I work across the full model lifecycle: data preparation, training, evaluation, and deployment on production infrastructure.</p>
+      <p>My work spans computer vision, document intelligence, NLP, and LLM-powered systems. I collaborate closely with product, backend, and data-ops teams to translate security and business requirements into reliable AI solutions.</p>
+      <p>Pursuing an <strong>M.Sc. in AI at Ain Shams University</strong>, where I previously served as a Teaching Assistant in deep learning, computer vision, and NLP.</p>
+    </div>
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num"><span class="count-up" data-target="99.15" data-decimals="2">0</span><sup>%</sup></div>
+        <div class="stat-label">Selfie vs. NID Accuracy</div>
+        <div class="stat-context">Face verification matching user selfies against Egyptian National ID photos</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-num"><span class="count-up" data-target="97" data-decimals="0">0</span><sup>%</sup></div>
+        <div class="stat-label">NID Forgery Detection</div>
+        <div class="stat-context">Pixel-level manipulation detection on Egyptian National ID documents</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-num"><span class="count-up" data-target="78" data-decimals="0">0</span><sup>%</sup></div>
+        <div class="stat-label">Annotation Throughput ↑</div>
+        <div class="stat-context">Document pre-annotation pipeline vs. prior manual labelling workflow</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-num">+<span class="count-up" data-target="6" data-decimals="0">0</span><sup>%</sup></div>
+        <div class="stat-label">Face Verification Accuracy ↑</div>
+        <div class="stat-context">Improvement over the previously deployed selfie-vs-NID model</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="reveal">
+    <p class="section-label">02 · Experience</p>
+    <h2 class="section-title">Where I've worked</h2>
+  </div>
+  <div class="timeline reveal">
+    <div class="timeline-item">
+      <div class="tl-date">Jul 2024 — Present</div>
+      <div class="tl-title">AI / ML Engineer</div>
+      <div class="tl-org">Valify Solutions · Cairo, Egypt</div>
+      <div class="tl-desc">Design, develop, and deploy production-grade ML, DL, NLP, and LLM-powered solutions with a focus on computer vision and document intelligence. Work spans the full model lifecycle — data preparation, feature extraction, training, evaluation, and optimization on real production data. Contributed to face verification, document forgery detection, automated annotation pipelines, and LLM-based customer support agents.</div>
+      <div class="tl-tags"><span class="tag">Computer Vision</span><span class="tag">eKYC</span><span class="tag">LLMs</span><span class="tag">Document Intelligence</span><span class="tag">GCP</span><span class="tag">FastAPI</span><span class="tag">Docker</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Mar 2025 — Jan 2026</div>
+      <div class="tl-title">Teaching Assistant — AI Department</div>
+      <div class="tl-org">Ain Shams University · Cairo, Egypt</div>
+      <div class="tl-desc">Assisted in teaching undergraduate AI and ML courses. Prepared tutorials, graded assignments, supported lab sessions, and mentored students in deep learning, computer vision, and natural language processing.</div>
+      <div class="tl-tags"><span class="tag">Deep Learning</span><span class="tag">NLP</span><span class="tag">Computer Vision</span><span class="tag">Mentoring</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Oct 2023 — Jun 2024</div>
+      <div class="tl-title">NLP &amp; LLMs Undergraduate Engineer</div>
+      <div class="tl-org">Health Insights · Cairo, Egypt</div>
+      <div class="tl-desc">Graduation project: built a medical chatbot using a RAG pipeline, providing real-time sourced information for doctors from medically approved sources, including disease diagnosis and customized treatment planning.</div>
+      <div class="tl-tags"><span class="tag">RAG</span><span class="tag">LangChain</span><span class="tag">Healthcare AI</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Jul 2023 — Sep 2023</div>
+      <div class="tl-title">Machine Learning Intern</div>
+      <div class="tl-org">Technocolabs · Indore, India (Remote)</div>
+      <div class="tl-desc">Worked on collaborative filtering, classification models, feature engineering, and model deployment. Contributed to a corporate bankruptcy prediction project using supervised machine learning.</div>
+      <div class="tl-tags"><span class="tag">Scikit-learn</span><span class="tag">Feature Engineering</span><span class="tag">Classification</span></div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Jun 2023 — Jul 2023</div>
+      <div class="tl-title">Data Science Intern</div>
+      <div class="tl-org">Code Clause · Vadgaon Pune, India (Remote)</div>
+      <div class="tl-desc">Created an NLP model to detect fake news by analyzing content and language patterns, leveraging large datasets with data preprocessing, feature engineering, and machine learning techniques.</div>
+      <div class="tl-tags"><span class="tag">NLP</span><span class="tag">Fake News Detection</span><span class="tag">Text Classification</span></div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="reveal">
+    <p class="section-label">03 · Projects</p>
+    <h2 class="section-title">What I've built</h2>
+  </div>
+
+  <p class="projects-intro reveal">Open-source work is publicly available on <a href="https://github.com/Mark-Yousri" target="_blank">GitHub ↗</a>. Production systems are proprietary and listed below for reference. <em style="color:var(--text3);font-size:.82rem;">Hover a card to see the tech breakdown.</em></p>
+
+  <div class="proj-section-separator reveal">
+    <div class="sep-line rev"></div>
+    <div class="sep-label">⌨ Open Source · GitHub</div>
+    <div class="sep-line"></div>
+  </div>
+
+  <div class="projects-grid reveal">
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/Deep_Research_Agent','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🧠</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/Deep_Research_Agent" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">Deep Research Agent</div>
+          <div class="project-desc">Agentic research tool built with Groq and FastAPI, autonomously gathering, synthesising, and surfacing information across multiple sources.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">Python</span><span class="tag">Groq</span><span class="tag">FastAPI</span><span class="tag">Agents</span><span class="tag">Tavily</span></div>
+          <div class="flip-metric">Multi-step reasoning · Web search integration · Streamed responses</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/pii-redactor','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🔒</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/pii-redactor" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">PII Redactor</div>
+          <div class="project-desc">Local PII redaction tool with true PDF redaction. No data leaves the machine — fully offline, privacy-preserving document processing pipeline.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">Python</span><span class="tag">PDF</span><span class="tag">Privacy</span><span class="tag">NLP</span><span class="tag">spaCy</span></div>
+          <div class="flip-metric">True redaction · Fully offline · No data egress</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/finetuning-falcon-7b-to-generate-Midjourney-prompts','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🦅</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/finetuning-falcon-7b-to-generate-Midjourney-prompts" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">Falcon 7B Fine-Tuning</div>
+          <div class="project-desc">Fine-tuned Falcon-7B to generate high-quality Midjourney prompts. Explores instruction tuning and LLM adaptation for creative generation tasks.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">HuggingFace</span><span class="tag">PEFT</span><span class="tag">LoRA</span><span class="tag">Falcon-7B</span><span class="tag">Jupyter</span></div>
+          <div class="flip-metric">Instruction tuning · Parameter-efficient fine-tuning</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/Linkedin-NLP-Classification','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">📊</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/Linkedin-NLP-Classification" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">LinkedIn Job Classification</div>
+          <div class="project-desc">NLP and ML pipeline to classify LinkedIn job postings as real or fraudulent — text features, language patterns, and classification pipelines.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">NLP</span><span class="tag">Scikit-learn</span><span class="tag">TF-IDF</span><span class="tag">Text Classification</span><span class="tag">Jupyter</span></div>
+          <div class="flip-metric">Feature engineering · Binary classification · Text preprocessing</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/Siamese-Model-for-whale-detection','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🐋</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/Siamese-Model-for-whale-detection" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">Siamese Network — Whale Detection</div>
+          <div class="project-desc">Siamese Network for image similarity, trained to compare whale images and output a similarity score. Metric learning for fine-grained visual recognition.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">TensorFlow</span><span class="tag">Siamese Network</span><span class="tag">Contrastive Loss</span><span class="tag">Metric Learning</span></div>
+          <div class="flip-metric">One-shot learning · Embedding similarity · Fine-grained recognition</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card has-link tilt-card" onclick="window.open('https://github.com/Mark-Yousri/YOLOv8-Object-Detection-on-Fish-Dataset','_blank')">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🐟</span><a class="proj-link-badge" href="https://github.com/Mark-Yousri/YOLOv8-Object-Detection-on-Fish-Dataset" target="_blank" onclick="event.stopPropagation()">GitHub ↗</a></div>
+          <div class="project-name">YOLOv8 — Marine Life Detection</div>
+          <div class="project-desc">YOLOv8 object detection on a marine life dataset (fish, jellyfish, sharks, tuna). Trained with Keras CV, CIoU loss, and Nadam optimiser for 60 epochs.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">YOLOv8</span><span class="tag">Keras CV</span><span class="tag">CIoU Loss</span><span class="tag">Nadam</span><span class="tag">Object Detection</span></div>
+          <div class="flip-metric">4 classes · 696 images · 60 epochs · Augmentation pipeline</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="text-align:center;margin-top:2rem" class="reveal">
+    <a href="https://github.com/Mark-Yousri" target="_blank" class="btn-outline">View all repositories on GitHub ↗</a>
+  </div>
+
+  <div class="proj-section-separator reveal">
+    <div class="sep-line rev"></div>
+    <div class="sep-label">🔒 Production &amp; Freelance · Proprietary</div>
+    <div class="sep-line"></div>
+  </div>
+
+  <div class="projects-grid reveal">
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🪪</span><span class="proj-private-badge">Proprietary</span></div>
+          <div class="project-name">Face Verification — Selfie vs NID</div>
+          <div class="project-desc">Production system matching user selfies against Egyptian National ID photos. Orientation validation, face alignment, embedding extraction, and cosine similarity.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">PyTorch</span><span class="tag">InsightFace</span><span class="tag">Cosine Similarity</span><span class="tag">GCP</span></div>
+          <div class="flip-metric">✦ 99.15% acc · 0.5% FAR · 1.3% FRR · +6% over prior model · −12.5% FAR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🔍</span><span class="proj-private-badge">Proprietary</span></div>
+          <div class="project-name">Digital Manipulation Detection for NIDs</div>
+          <div class="project-desc">Forgery detection targeting physical and pixel-level anomalies. PaDiM trained exclusively on clean samples — no fraud class needed.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">PaDiM</span><span class="tag">Anomaly Detection</span><span class="tag">PyTorch</span><span class="tag">Heatmaps</span></div>
+          <div class="flip-metric">✦ 97% accuracy · 100% anomaly detection rate · 3% FRR</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">⚙️</span><span class="proj-private-badge">Proprietary</span></div>
+          <div class="project-name">Benchmarking &amp; Pre-Annotation Pipeline</div>
+          <div class="project-desc">GitHub Actions pipelines for automated model benchmarking and document pre-annotation with drift detection and Label Studio integration.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">GitHub Actions</span><span class="tag">GCP</span><span class="tag">Label Studio</span><span class="tag">Python</span></div>
+          <div class="flip-metric">✦ 78% annotation throughput ↑ · 1.4% human error ↓</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">🤖</span><span class="proj-private-badge">Proprietary</span></div>
+          <div class="project-name">LLM-Powered Customer Success Agent</div>
+          <div class="project-desc">RAG-based first-line support with real-time API health monitoring and seamless escalation with full conversation context.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">RAG</span><span class="tag">LangChain</span><span class="tag">FastAPI</span><span class="tag">ChromaDB</span></div>
+          <div class="flip-metric">✦ Reduced unnecessary escalations · Full context handoff</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">📄</span><span class="proj-private-badge">Proprietary</span></div>
+          <div class="project-name">Contract OCR &amp; Shareholder Extraction</div>
+          <div class="project-desc">Azure Document Intelligence + Ollama to extract shareholder data from complex Egyptian contracts using few-shot prompting.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">Azure DI</span><span class="tag">Ollama</span><span class="tag">LangChain</span><span class="tag">OCR</span></div>
+          <div class="flip-metric">✦ Reverse-page strategy · Arabic layout support · Optimised API usage</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-card tilt-card">
+      <div class="flip-card-inner">
+        <div class="flip-front">
+          <div class="proj-header"><span class="proj-icon">💸</span><span class="proj-private-badge">Freelance · Proprietary</span></div>
+          <div class="project-name">Financial Document Intelligence</div>
+          <div class="project-desc">OCR + LLM pipeline for US bank statement PDFs. Rule-based math verification prevents hallucinations. Dockerized FastAPI deployment.</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-back-title">Tech breakdown</div>
+          <div class="flip-stack"><span class="tag">OCR</span><span class="tag">Docker</span><span class="tag">FastAPI</span><span class="tag">LLM</span><span class="tag">Verification</span></div>
+          <div class="flip-metric">✦ Hallucination prevention · Production-grade reliability</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SKILLS / TERMINAL -->
+<section id="skills">
+  <div class="reveal">
+    <p class="section-label">04 · Skills</p>
+    <h2 class="section-title">Technical stack</h2>
+  </div>
+
+  <div class="reveal" style="font-family:var(--mono);font-size:.8rem;color:var(--text2);margin-bottom:1.5rem;line-height:1.9;">
+    Type <code style="color:var(--accent)">help</code> to see all commands — including a few easter eggs 👀
+  </div>
+
+  <div id="terminal" class="reveal">
+    <div class="terminal-header">
+      <div class="term-btn r"></div><div class="term-btn y"></div><div class="term-btn g"></div>
+      <span class="terminal-title">mark@portfolio — bash</span>
+    </div>
+    <div class="terminal-body" id="term-output">
+      <div class="t-line"><span class="t-prompt">mark@portfolio:~$ </span><span class="t-cmd">whoami</span></div>
+      <div class="t-line t-out">Mark Showeter — AI Engineer · Cairo, Egypt</div>
+    </div>
+    <div class="terminal-input-row">
+      <span>mark@portfolio:~$</span>
+      <input type="text" id="term-input" autocomplete="off" spellcheck="false" placeholder="type 'help' to explore…">
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- EDUCATION -->
+<section id="education">
+  <div class="reveal">
+    <p class="section-label">05 · Education</p>
+    <h2 class="section-title">Academic background</h2>
+  </div>
+  <div class="timeline reveal">
+    <div class="timeline-item">
+      <div class="tl-date">Mar 2025 — Present</div>
+      <div class="tl-title">M.Sc. in Artificial Intelligence</div>
+      <div class="tl-org">Ain Shams University · Cairo, Egypt</div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Sep 2020 — Jun 2024</div>
+      <div class="tl-title">B.Sc. in Computer Science (Dual Degree)</div>
+      <div class="tl-org">Ain Shams University &amp; University of East London</div>
+      <div class="tl-desc">GPA 3.6 · 2nd ranked student in class</div>
+    </div>
+    <div class="timeline-item">
+      <div class="tl-date">Jun 2020</div>
+      <div class="tl-title">IGCSE High School</div>
+      <div class="tl-org">New Ramses College · Cairo, Egypt</div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-wrapper reveal">
+    <div class="contact-text">
+      <p class="section-label">06 · Contact</p>
+      <h2 class="section-title">Let's connect</h2>
+      <p>Open to full-time roles, freelance engagements, and research collaborations. Particularly interested in applied AI, document intelligence, and production ML systems.</p>
+      <a href="mailto:Mark.yousri@yahoo.com" class="btn-primary" style="width:fit-content">→ Send an email</a>
+    </div>
+    <div class="contact-links">
+      <a href="mailto:Mark.yousri@yahoo.com" class="contact-link">
+        <div class="cl-icon" style="background:rgba(110,110,255,.1)">📧</div>
+        <div><div class="cl-label">Email</div><div class="cl-val">Mark.yousri@yahoo.com</div></div>
+      </a>
+      <a href="https://www.linkedin.com/in/mark-showeter/" target="_blank" class="contact-link">
+        <div class="cl-icon" style="background:rgba(56,189,248,.1)">💼</div>
+        <div><div class="cl-label">LinkedIn</div><div class="cl-val">linkedin.com/in/mark-showeter</div></div>
+      </a>
+      <a href="https://github.com/Mark-Yousri" target="_blank" class="contact-link">
+        <div class="cl-icon" style="background:rgba(52,211,153,.1)">⌨️</div>
+        <div><div class="cl-label">GitHub</div><div class="cl-val">github.com/Mark-Yousri</div></div>
+      </a>
+      <div class="contact-link" style="cursor:default">
+        <div class="cl-icon" style="background:rgba(251,146,60,.1)">📍</div>
+        <div><div class="cl-label">Location</div><div class="cl-val">Cairo, Egypt · Remote-ready</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Mark Showeter · AI Engineer · Cairo, Egypt · <span>2025</span></p>
+  <p style="margin-top:.3rem;font-size:.62rem;color:var(--text3)">Press <kbd style="background:var(--surface);border:1px solid var(--border2);border-radius:3px;padding:1px 5px;color:var(--accent2);font-family:var(--mono)">?</kbd> for keyboard shortcuts</p>
+</footer>
+
+<script>
+// ── SCROLL PROGRESS ──────────────────────────────────────────
+const prog=document.getElementById('scroll-progress');
+window.addEventListener('scroll',()=>{
+  const pct=(window.scrollY/(document.body.scrollHeight-window.innerHeight))*100;
+  prog.style.width=Math.min(pct,100)+'%';
+},{passive:true});
+
+// ── CURSOR ────────────────────────────────────────────────────
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+
+// ── PARTICLES ─────────────────────────────────────────────────
+const canvas=document.getElementById('particle-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resizeCanvas(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+const N=55;
+for(let i=0;i<N;i++)particles.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5});
+let pmx=W/2,pmy=H/2;
+document.addEventListener('mousemove',e=>{pmx=e.clientX;pmy=e.clientY;});
+function drawParticles(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=W;if(p.x>W)p.x=0;
+    if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+    const dx=p.x-pmx,dy=p.y-pmy,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<120){p.x+=dx/dist*.4;p.y+=dy/dist*.4;}
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(110,110,255,0.45)';ctx.fill();
+  });
+  particles.forEach((p,i)=>{
+    for(let j=i+1;j<particles.length;j++){
+      const q=particles[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<100){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=`rgba(110,110,255,${.18*(1-d/100)})`;ctx.lineWidth=.6;ctx.stroke();}
+    }
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── GLITCH NAME ───────────────────────────────────────────────
+const gr=document.getElementById('glitch-r'),gb=document.getElementById('glitch-b');
+function triggerGlitch(){
+  gr.classList.add('active');gb.classList.add('active');
+  setTimeout(()=>{gr.classList.remove('active');gb.classList.remove('active');},400);
+}
+setInterval(triggerGlitch,4200+Math.random()*2000);
+
+// ── TYPING ────────────────────────────────────────────────────
+const phrases=['face verification systems.','document forgery detectors.','LLM-powered agents.','production ML pipelines.','eKYC workflows.'];
+let pi=0,ci=0,del=false;
+const tel=document.getElementById('typing-text');
+function typeLoop(){
+  const w=phrases[pi];
+  if(!del){tel.textContent=w.slice(0,++ci);if(ci===w.length){del=true;setTimeout(typeLoop,1800);return;}setTimeout(typeLoop,65+Math.random()*35);}
+  else{tel.textContent=w.slice(0,--ci);if(ci===0){del=false;pi=(pi+1)%phrases.length;setTimeout(typeLoop,380);return;}setTimeout(typeLoop,28);}
+}
+typeLoop();
+
+// ── REVEAL ────────────────────────────────────────────────────
+const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// ── COUNT-UP STATS ────────────────────────────────────────────
+function runCountUp(){
+  document.querySelectorAll('.count-up').forEach(el=>{
+    if(el.dataset.done)return;
+    el.dataset.done='1';
+    const target=parseFloat(el.dataset.target);
+    const decimals=parseInt(el.dataset.decimals)||0;
+    const dur=1600;
+    let startTime=null;
+    function step(now){
+      if(!startTime)startTime=now;
+      const t=Math.min((now-startTime)/dur,1);
+      const ease=1-Math.pow(1-t,3);
+      el.textContent=(target*ease).toFixed(decimals);
+      if(t<1)requestAnimationFrame(step);
+      else el.textContent=target.toFixed(decimals);
+    }
+    requestAnimationFrame(step);
+  });
+}
+const statsIO=new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting)runCountUp();
+},{threshold:.05,rootMargin:'0px 0px -50px 0px'});
+const statsGrid=document.getElementById('stats-grid');
+if(statsGrid)statsIO.observe(statsGrid);
+
+// ── CV DOWNLOAD + LOCAL LOGGING ──────────────────────────────
+function downloadCV(){
+  const cvUrl='Mark_Showeter_CV.pdf';
+  const a=document.createElement('a');
+  a.href=cvUrl;a.download='Mark_Showeter_CV.pdf';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+
+  const ua=navigator.userAgent;
+  const os=ua.includes('Win')?'Windows':ua.includes('Mac')?'macOS':ua.includes('Linux')?'Linux':ua.includes('Android')?'Android':(ua.includes('iPhone')||ua.includes('iPad'))?'iOS':'Unknown';
+  const browser=ua.includes('Edg')?'Edge':ua.includes('Chrome')?'Chrome':ua.includes('Firefox')?'Firefox':ua.includes('Safari')?'Safari':'Unknown';
+
+  const entry={
+    id: Date.now(),
+    time: new Date().toISOString(),
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone||'Unknown',
+    language: navigator.language||'Unknown',
+    screen: `${screen.width}×${screen.height} @${window.devicePixelRatio}x`,
+    browser,os,
+    referrer: document.referrer||'Direct',
+    url: window.location.href,
+  };
+
+  try{
+    const logs=JSON.parse(localStorage.getItem('cv_downloads')||'[]');
+    logs.push(entry);
+    localStorage.setItem('cv_downloads',JSON.stringify(logs));
+  }catch(e){}
+
+  const btn=document.getElementById('cv-float');
+  const orig=btn.innerHTML;
+  btn.innerHTML='<span style="color:var(--accent4)">✓</span> Downloaded!';
+  btn.style.cssText+=';background:rgba(52,211,153,.15)!important;border-color:var(--accent4)!important;color:var(--accent4)!important;';
+  setTimeout(()=>{btn.innerHTML=orig;btn.style.cssText='';},2500);
+}
+
+
+// ── 3D CARD TILT ─────────────────────────────────────────────
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=((e.clientX-r.left)/r.width-.5)*14;
+    const y=-((e.clientY-r.top)/r.height-.5)*14;
+    card.style.transform=`perspective(600px) rotateX(${y}deg) rotateY(${x}deg) translateZ(6px)`;
+    card.style.boxShadow=`${-x*.5}px ${y*.5}px 28px rgba(110,110,255,.13)`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='perspective(600px) rotateX(0) rotateY(0) translateZ(0)';
+    card.style.boxShadow='none';
+  });
+});
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────────────
+const shortcuts={
+  'g':()=>window.open('https://github.com/Mark-Yousri','_blank'),
+  'l':()=>window.open('https://linkedin.com/in/mark-showeter','_blank'),
+  'e':()=>window.location='mailto:Mark.yousri@yahoo.com',
+  '1':()=>document.getElementById('about').scrollIntoView({behavior:'smooth'}),
+  '2':()=>document.getElementById('experience').scrollIntoView({behavior:'smooth'}),
+  '3':()=>document.getElementById('projects').scrollIntoView({behavior:'smooth'}),
+  '4':()=>document.getElementById('skills').scrollIntoView({behavior:'smooth'}),
+  '5':()=>document.getElementById('contact').scrollIntoView({behavior:'smooth'}),
+};
+const toast=document.getElementById('kb-toast');
+const kbBar=document.getElementById('kb-bar');
+const kbBtn=document.querySelector('.nav-kb-hint');
+let toastTimer;
+function showToast(html){
+  toast.innerHTML=html;toast.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1800);
+}
+function toggleKbBar(){
+  kbBar.classList.toggle('open');
+  kbBtn.classList.toggle('active');
+}
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(e.key==='?'){toggleKbBar();return;}
+  const fn=shortcuts[e.key.toLowerCase()];
+  if(fn){
+    fn();
+    const labels={'g':'→ GitHub','l':'→ LinkedIn','e':'→ Email','1':'→ About','2':'→ Experience','3':'→ Projects','4':'→ Skills','5':'→ Contact'};
+    showToast(labels[e.key.toLowerCase()]||'');
+  }
+});
+kbBtn.addEventListener('click',toggleKbBar);
+
+// ── TERMINAL ─────────────────────────────────────────────────
+const pageStart=Date.now();
+let jokeIdx=0;
+const JOKES=[
+  `Why do programmers prefer dark mode? Because light attracts bugs.`,
+  `A SQL query walks into a bar, walks up to two tables and asks... "Can I join you?"`,
+  `Why did the neural network break up with the dataset? Too many bad examples.`,
+  `How do you comfort a JavaScript developer? You console them.`,
+  `A ML model walks into a bar. Bartender says "We don't serve your type." Model says "That's okay, I'll train on the rejection."`,
+  `Why do AI engineers make great chefs? They're experts at batch processing.`,
+  `There are 10 types of people: those who understand binary, and those who don't.`,
+  `Why was the computer cold? It left its Windows open.`,
+  `I told my neural net a joke. It didn't laugh. I said "You need more training data."`,
+  `Why don't scientists trust atoms? Because they make up everything — just like hallucinating LLMs.`,
+];
+const CMDS={
+  help:()=>['<span class="t-hl">Available commands:</span>',
+    '  <span class="t-cmd">whoami</span>        — About Mark',
+    '  <span class="t-cmd">skills</span>        — Technical stack',
+    '  <span class="t-cmd">projects</span>      — Key projects',
+    '  <span class="t-cmd">education</span>     — Academic background',
+    '  <span class="t-cmd">contact</span>       — Get in touch',
+    '  <span class="t-cmd">availability</span>  — Current status',
+    '  <span class="t-cmd">languages</span>     — Spoken languages',
+    '  <span class="t-cmd">joke</span>          — Tell me a joke',
+    '  <span class="t-cmd">roast</span>         — Roast the recruiter 👀',
+    '  <span class="t-cmd">neofetch</span>      — System info, Mark style',
+    '  <span class="t-cmd">hack</span>          — Try to hack the portfolio',
+    '  <span class="t-cmd">uptime</span>        — Time on this page',
+    '  <span class="t-cmd">clear</span>         — Clear terminal'],
+
+  whoami:()=>['<span class="t-hl">Mark Showeter</span>',
+    'AI Engineer · Cairo, Egypt',
+    'M.Sc. AI candidate · Ain Shams University',
+    'B.Sc. CS (Dual Degree, GPA 3.6, 2nd in class)',
+    'Specialties: eKYC, Computer Vision, LLMs, MLOps',
+    'Type <span class="t-cmd">availability</span> to see if I\'m open to work.'],
+
+  skills:()=>['<span class="t-hl">Technical stack:</span>',
+    '  Lang:    Python · SQL · C/C++ · R · C#',
+    '  ML/DL:   PyTorch · TensorFlow · Scikit-learn · XGBoost',
+    '  NLP/LLM: HuggingFace · LangChain · ChromaDB · Ollama',
+    '  MLOps:   Docker · FastAPI · GitHub Actions · MLFlow',
+    '  Cloud:   GCP · Azure · AWS',
+    '  Vision:  OpenCV · InsightFace · PaDiM · ONNX'],
+
+  projects:()=>['<span class="t-hl">Production work (proprietary):</span>',
+    '  Face Verification       — 99.15% acc, 0.5% FAR',
+    '  NID Forgery Detection   — 97% acc, 100% anomaly DR',
+    '  Annotation Pipeline     — 78% throughput gain',
+    '  LLM Support Agent       — RAG + escalation workflow',
+    '  Contract OCR            — Shareholder extraction',
+    '  Financial Doc Intel     — Freelance (private)',
+    '<span class="t-hl">Open source (GitHub):</span>',
+    '  Deep Research Agent · PII Redactor · Falcon 7B Fine-tune',
+    '  LinkedIn NLP Classifier · Siamese Whale Detection · YOLOv8'],
+
+  education:()=>['<span class="t-hl">Academic background:</span>',
+    '  M.Sc. AI  — Ain Shams University (2025–present)',
+    '  B.Sc. CS  — Ain Shams + Univ. of East London (2020–2024)',
+    '              GPA 3.6 · 2nd ranked in class',
+    '  IGCSE     — New Ramses College (2020)'],
+
+  contact:()=>['<span class="t-hl">Contact:</span>',
+    '  Email:    <span class="t-link" onclick="window.location=\'mailto:Mark.yousri@yahoo.com\'">Mark.yousri@yahoo.com</span>',
+    '  LinkedIn: <span class="t-link" onclick="window.open(\'https://linkedin.com/in/mark-showeter\')">linkedin.com/in/mark-showeter</span>',
+    '  GitHub:   <span class="t-link" onclick="window.open(\'https://github.com/Mark-Yousri\')">github.com/Mark-Yousri</span>',
+    '  Location: Cairo, Egypt · Remote-ready'],
+
+  availability:()=>['<span class="t-hl">Current availability:</span>',
+    '  Status:   <span style="color:var(--accent4)">● Open to opportunities</span>',
+    '  Type:     Full-time · Freelance · Research collaboration',
+    '  Focus:    Applied AI · Document Intelligence · Production ML',
+    '  Location: Cairo, Egypt · Remote-ready · Open to relocation',
+    '  Notice:   Available to discuss immediately',
+    ' ',
+    '  → <span class="t-link" onclick="window.location=\'mailto:Mark.yousri@yahoo.com\'">Reach out at Mark.yousri@yahoo.com</span>'],
+
+  languages:()=>['<span class="t-hl">Spoken languages:</span>',
+    '  🇬🇧 English   ████████████  Professional proficiency',
+    '  🇪🇬 Arabic    ████████████  Professional proficiency',
+    '  🇫🇷 French    ████░░░░░░░░  Basic'],
+
+  joke:()=>{
+    const j=JOKES[jokeIdx%JOKES.length];jokeIdx++;
+    return['<span class="t-hl">joke.exe running…</span>','  '+j,'  <span style="color:var(--text3)">— type \'joke\' again for another one</span>'];
+  },
+
+  roast:()=>{
+    const ua=navigator.userAgent;
+    const os=ua.includes('Win')?'Windows':ua.includes('Mac')?'macOS':ua.includes('Linux')?'Linux':ua.includes('Android')?'Android':(ua.includes('iPhone')||ua.includes('iPad'))?'iOS':'an unknown OS';
+    const br=ua.includes('Edg')?'Edge':ua.includes('Chrome')?'Chrome':ua.includes('Firefox')?'Firefox':ua.includes('Safari')?'Safari':'a mystery browser';
+    const roasts={
+      'Windows-Chrome': 'Windows + Chrome. The combo of someone who says "I\'m not a tech person" right before asking Mark to fix their printer.',
+      'Windows-Edge':   'Windows + Edge. You\'re using the browser Microsoft installs to download Chrome. Bold choice to evaluate an AI engineer with.',
+      'Windows-Firefox':'Windows + Firefox. A person of principle. Respectable. Still uses Windows though.',
+      'macOS-Chrome':   'macOS + Chrome. Paying $2000 for hardware then letting Google drain the battery. Classic.',
+      'macOS-Safari':   'macOS + Safari. Smooth, efficient, slightly smug. You\'ll get along with Mark fine.',
+      'macOS-Firefox':  'macOS + Firefox. The developer\'s developer browser. You clearly have taste.',
+      'iOS-Safari':     'Reviewing a portfolio on your iPhone. Respect the hustle — or the commute.',
+      'Android-Chrome': 'Android + Chrome. A pragmatist. Probably has 47 browser tabs open right now.',
+    };
+    const key=`${os}-${br}`;
+    const msg=roasts[key]||`${os} + ${br}. An unusual setup. Mark approves of being unpredictable.`;
+    return['<span class="t-hl">🔥 Roasting…</span>','  '+msg];
+  },
+
+  neofetch:()=>['',
+    '  <span style="color:var(--accent)">mark@portfolio</span><span style="color:var(--text3)"> ──────────────</span>',
+    '  <span style="color:var(--text3)">OS:</span>           Cairo, Egypt',
+    '  <span style="color:var(--text3)">Kernel:</span>       PyTorch 2.x + FastAPI',
+    '  <span style="color:var(--text3)">Uptime:</span>       2+ years production AI',
+    '  <span style="color:var(--text3)">Shell:</span>        Python 3.11',
+    '  <span style="color:var(--text3)">Resolution:</span>   99.15% face verify accuracy',
+    '  <span style="color:var(--text3)">DE:</span>           Deep Learning + LLMs',
+    '  <span style="color:var(--text3)">WM:</span>           Docker + GitHub Actions',
+    '  <span style="color:var(--text3)">Terminal:</span>     This one 😄',
+    '  <span style="color:var(--text3)">CPU:</span>          RTX 2080 Max-Q (local inference)',
+    '  <span style="color:var(--text3)">Memory:</span>       GPA 3.6 / 4.0',
+    '  <span style="color:var(--text3)">Disk:</span>         M.Sc. AI — in progress',
+    ''],
+
+  hack:()=>{
+    setTimeout(()=>{
+      const out=document.getElementById('term-output');
+      const lines=[
+        'Initializing breach sequence…',
+        'Scanning portfolio defenses…',
+        'Bypassing firewall… ██████░░░░ 60%',
+        'Access granted to: README.md',
+        'Downloading secret files…',
+        '> mark_showeter_cv.pdf ✓',
+        '> secret_sauce.py  <span style="color:var(--accent5)">← encrypted</span>',
+        '> unreleased_model_99.8_acc.pt  <span style="color:var(--accent5)">← classified</span>',
+        '<span style="color:var(--accent4)">Just kidding. Nothing to steal — it\'s all shipped to production 🚀</span>',
+        'Try <span class="t-link" onclick="window.open(\'https://github.com/Mark-Yousri\')">github.com/Mark-Yousri</span> for the real open-source stuff.',
+      ];
+      let i=0;
+      const iv=setInterval(()=>{
+        if(i>=lines.length){clearInterval(iv);return;}
+        const d=document.createElement('div');d.className='t-line';
+        d.innerHTML='<span class="t-out">  '+lines[i]+'</span>';
+        out.appendChild(d);out.scrollTop=out.scrollHeight;i++;
+      },220);
+    },100);
+    return['<span class="t-hl">💀 Initiating hack sequence…</span>'];
+  },
+
+  uptime:()=>{
+    const s=Math.floor((Date.now()-pageStart)/1000);
+    const m=Math.floor(s/60),sec=s%60;
+    const msg=m===0
+      ?`You\'ve been here ${sec}s — still deciding? 👀`
+      :m<3?`${m}m ${sec}s — you\'re reading carefully. Good sign. 🎯`
+      :`${m}m ${sec}s — at this point just send the email. 📩`;
+    return['<span class="t-hl">Session uptime:</span>','  '+msg];
+  },
+
+  clear:()=>null
+};
+document.getElementById('term-input').addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  const val=this.value.trim().toLowerCase();this.value='';
+  const out=document.getElementById('term-output');
+  const add=html=>{const d=document.createElement('div');d.className='t-line';d.innerHTML=html;out.appendChild(d);};
+  add('<span class="t-prompt">mark@portfolio:~$ </span><span class="t-cmd">'+val+'</span>');
+  if(!val)return;
+  if(val==='clear'){out.innerHTML='';return;}
+  const fn=CMDS[val];
+  if(fn){const res=fn();if(res)res.forEach(l=>add('<span class="t-out">'+l+'</span>'));}
+  else add('<span style="color:var(--accent5)">command not found: <span style="color:var(--text)">'+val+'</span> — try \'help\' for all commands</span>');
+  out.scrollTop=out.scrollHeight;
+});
+</script>
+</body>
+</html>
